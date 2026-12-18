@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Subathon Overlay</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="overlay">
+    <header class="topbar">
+      <h1>SLEEPING <span class="zzz">zZz</span></h1>
+    </header>
+
+    <section class="dashboard">
+      <!-- Rabbit 3: positioned above the YouTube video. -->
+      <img class="rabbit rabbit-top" src="images/rabbit3.png" alt="" onerror="this.style.display='none'">
+
+      <section class="video-card panel">
+        <div class="panel-heading video-heading"><span class="heading-dot"></span>YOUTUBE VODS</div>
+        <div class="video-frame">
+          <iframe id="youtube-player"
+            title="Subathon YouTube video"
+            src=""
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allowfullscreen> </iframe>
+          <div class="video-placeholder" id="video-placeholder">
+            <div class="placeholder-icon">▶</div>
+            <strong>YOUR YOUTUBE VIDEO</strong>
+            <span>Add a YouTube video ID in index.html</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="game-card game-one panel">
+        <div class="panel-heading"><span class="heading-dot"></span> GAME 01</div>
+        <div class="game-content" id="game-one-content">
+          <div class="game-symbol">✧</div>
+          <strong>CHAT GAME ONE</strong>
+          <span>Add your game URL in the settings</span>
+        </div>
+      </section>
+
+      <section class="game-card game-two panel">
+        <div class="panel-heading"><span class="heading-dot"></span> GAME 02</div>
+        <div class="game-content" id="game-two-content">
+          <div class="game-symbol">♡</div>
+          <strong>CHAT GAME TWO</strong>
+          <span>Add your game URL in the settings</span>
+        </div>
+      </section>
+
+      <section class="chat-card panel">
+        <div class="panel-heading chat-heading"><span class="heading-dot"></span> TWITCH CHAT</div>
+        <div class="chat-placeholder" id="chat-placeholder">
+          <div class="chat-bubble">…</div>
+          <strong>CHAT GOES HERE</strong>
+          <span>Connect your Twitch chat embed when hosted</span>
+        </div>
+      </section>
+    </section>
+
+     <footer class="stats">
+      <div class="stat-pill stat-time">
+        <span class="stat-value digital-clock" id="netherlands-time">--:--:--</span>
+        <span class="stat-label">NETHERLANDS TIME</span>
+      </div>
+      <div class="stat-pill stat-subs">
+        <span class="stat-icon">♡</span>
+        <span class="stat-value subs-value" id="total-subs">0</span>
+        <span class="stat-label">TOTAL SUBS</span>
+      </div>
+      <div class="stat-pill stat-countdown">
+        <span class="stat-icon">⌛</span>
+        <span class="stat-value countdown-value" id="time-left">12:00:00</span>
+        <span class="stat-label">TIME LEFT</span>
+      </div>
+    </footer>
+
+    <button class="control-toggle" id="control-toggle" type="button">⚙ CONTROLS</button>
+    <aside class="control-panel" id="control-panel" hidden>
+      <div class="control-title">SUBATHON CONTROLS <button id="close-controls" type="button" aria-label="Close">×</button></div>
+      <label>Subscriber total <input id="subs-input" type="number" min="0" step="1" value="0"></label>
+      <button id="save-subs" type="button">Save subscriber total</button>
+      <div class="control-row">
+        <button data-seconds="60" class="add-time" type="button">+ 1 min</button>
+        <button data-seconds="600" class="add-time" type="button">+ 10 min</button>
+        <button data-seconds="3600" class="add-time" type="button">+ 1 hour</button>
+      </div>
+      <div class="control-row">
+        <button data-seconds="60" class="remove-time" type="button">− 1 min</button>
+        <button data-seconds="600" class="remove-time" type="button">− 10 min</button>
+      </div>
+      <div class="control-row">
+        <button id="pause-timer" type="button">Pause</button>
+        <button id="resume-timer" type="button">Resume</button>
+      </div>
+      <p class="control-help">These controls work locally in this overlay. Twitch chat commands such as !subadd 60 need a bot connection, which is not connected yet.</p>
+    </aside>
+  </main>
+
+<script>
+/* ================= EDIT THESE SETTINGS =================
+   YouTube: paste the video ID, not the whole URL.
+   Example: https://www.youtube.com/watch?v=ABC123 -> ABC123
+   Change this one value each day to swap the long video.
+*/
+const SETTINGS = {
+  youtubeVideoId: "elesZw1dldM",
+  startingTimeSeconds: 12 * 60 * 60,
+  startingSubs: 0,
+  // Only two game slots are used.
+  gameUrls: {
+    one: "",
+    two: ""
+  }
+};
+
+const player = document.getElementById("youtube-player");
+const videoPlaceholder = document.getElementById("video-placeholder");
+if (SETTINGS.youtubeVideoId && SETTINGS.youtubeVideoId !== "PASTE_YOUTUBE_VIDEO_ID_HERE") {
+  player.src = "https://www.youtube-nocookie.com/embed/" +
+    encodeURIComponent(SETTINGS.youtubeVideoId) +
+    "?autoplay=1&mute=1&rel=0";
+  videoPlaceholder.hidden = true;
+}
+
+/* Netherlands clock: automatically handles CET/CEST daylight saving time. */
+function updateNetherlandsClock() {
+  document.getElementById("netherlands-time").textContent =
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/Amsterdam",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false
+    }).format(new Date());
+}
+updateNetherlandsClock();
+setInterval(updateNetherlandsClock, 1000);
+
+/* Timer and subscriber total are saved in this browser on this device. */
+const STORE_TIME = "subathonRemainingSeconds";
+const STORE_SUBS = "subathonTotalSubs";
+let remaining = Number(localStorage.getItem(STORE_TIME));
+if (!Number.isFinite(remaining) || remaining < 0) remaining = SETTINGS.startingTimeSeconds;
+let totalSubs = Number(localStorage.getItem(STORE_SUBS));
+if (!Number.isFinite(totalSubs) || totalSubs < 0) totalSubs = SETTINGS.startingSubs;
+let paused = false;
+
+function formatTime(seconds) {
+  const s = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  return [h, m, sec].map(v => String(v).padStart(2, "0")).join(":");
+}
+function renderTimer() {
+  document.getElementById("time-left").textContent = formatTime(remaining);
+  document.getElementById("total-subs").textContent = totalSubs.toLocaleString("en-US");
+  localStorage.setItem(STORE_TIME, String(remaining));
+  localStorage.setItem(STORE_SUBS, String(totalSubs));
+}
+setInterval(() => {
+  if (!paused && remaining > 0) {
+    remaining -= 1;
+    renderTimer();
+  }
+}, 1000);
+renderTimer();
+
+/* Local control panel. */
+document.getElementById("control-toggle").addEventListener("click", () => {
+  document.getElementById("control-panel").hidden = false;
+});
+document.getElementById("close-controls").addEventListener("click", () => {
+  document.getElementById("control-panel").hidden = true;
+});
+document.querySelectorAll(".add-time").forEach(button => {
+  button.addEventListener("click", () => {
+    remaining += Number(button.dataset.seconds);
+    renderTimer();
+  });
+});
+document.querySelectorAll(".remove-time").forEach(button => {
+  button.addEventListener("click", () => {
+    remaining = Math.max(0, remaining - Number(button.dataset.seconds));
+    renderTimer();
+  });
+});
+document.getElementById("pause-timer").addEventListener("click", () => paused = true);
+document.getElementById("resume-timer").addEventListener("click", () => paused = false);
+document.getElementById("subs-input").value = totalSubs;
+document.getElementById("save-subs").addEventListener("click", () => {
+  const value = Math.floor(Number(document.getElementById("subs-input").value));
+  if (Number.isFinite(value) && value >= 0) {
+    totalSubs = value;
+    renderTimer();
+  }
+});
+
+/* Optional game embeds. Empty URLs leave the placeholders visible. */
+function loadGame(key, elementId) {
+  const url = SETTINGS.gameUrls[key];
+  if (!url) return;
+  const container = document.getElementById(elementId);
+  container.innerHTML = "";
+  const frame = document.createElement("iframe");
+  frame.src = url;
+  frame.title = "Chat game " + key;
+  frame.allow = "autoplay; fullscreen";
+  frame.allowFullscreen = true;
+  container.appendChild(frame);
+}
+loadGame("one", "game-one-content");
+loadGame("two", "game-two-content");
+</script>
+</body>
+</html>
